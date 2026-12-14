@@ -1,6 +1,9 @@
 version: 2
 models:
   - name: daily_store_sales
+    constraints:
+      - type: primary_key
+        columns: [store_id, sale_date]
     columns:
       - name: store_id
         tests:

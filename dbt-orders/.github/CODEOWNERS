@@ -1,2 +1,3 @@
 # Who looks after which folders. Read by the code host and by Semagraph for owners.
 /models/staging/ @harbor-retail/analytics
+/models/marts/ @harbor-retail/orders-team

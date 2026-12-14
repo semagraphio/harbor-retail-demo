@@ -2,19 +2,40 @@ version: 2
 models:
   - name: orders
     description: One row per customer order, from checkout to delivery.
+    access: public
+    config:
+      contract: {enforced: true}
+    constraints:
+      - type: check
+        expression: "total_amount >= 0"
     columns:
       - name: order_id
+        data_type: integer
+        constraints: [{type: primary_key}]
         tests: [unique, not_null]
       - name: customer_id
+        data_type: integer
+        constraints: [{type: not_null}]
         tests: [not_null, {relationships: {to: "ref('customer_orders')", field: customer_id}}]
       - name: status
+        data_type: text
       - name: ship_city
+        data_type: text
         description: The city the order ships to.
       - name: ship_postcode
+        data_type: text
+        tests:
+          - not_null:
+              config: {enabled: false}
       - name: total_amount
+        data_type: decimal(12,2)
       - name: paid_amount
+        data_type: decimal(12,2)
   - name: order_items
     description: One row per product in an order.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [order_id, order_item_id]
     columns:
       - name: order_item_id
         tests: [unique, not_null]
@@ -24,6 +45,7 @@ models:
       - name: order_id
         tests: [not_null, {relationships: {to: "ref('orders')", field: order_id}}]
   - name: orders_by_status
+    deprecation_date: 2027-06-30
     columns:
       - name: status
         tests: [unique, not_null]
@@ -48,6 +70,20 @@ models:
       - name: order_id
         tests: [unique, not_null]
       - name: total_amount
+unit_tests:
+  - name: orders_by_status_counts
+    model: orders_by_status
+    given:
+      - input: ref('orders')
+        rows:
+          - {status: shipped}
+          - {status: shipped}
+      - input: ref('status_labels')
+        rows:
+          - {status: shipped, label: Shipped}
+    expect:
+      rows:
+        - {status: shipped, status_label: Shipped, order_count: 2}
 exposures:
   - name: shipping_cost_dashboard
     type: dashboard
@@ -56,6 +92,7 @@ exposures:
     description: Shipping cost by city, for the Finance team.
     owner:
       name: Finance team
+      email: finance-bi@harbor-retail.example
     depends_on:
       - ref('orders')
       - ref('shipping_zones')
